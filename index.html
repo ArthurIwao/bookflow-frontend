@@ -1,0 +1,1249 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BookFlow AI — Painel</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,500;0,9..144,600;0,9..144,700;1,9..144,500&family=Inter:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#141220; --ink-2:#1c1a2b; --ink-3:#252238;
+  --paper:#f4efe2; --paper-dim:#b9b3a4;
+  --gold:#d8ac47; --gold-soft:#e9cf94;
+  --violet:#8b7bf7; --violet-dim:#6a5cd6;
+  --green:#6de29a; --red:#e2716d;
+  --line: rgba(244,239,226,0.14);
+  --radius:14px;
+  --serif:'Fraunces',serif; --sans:'Inter',sans-serif; --mono:'IBM Plex Mono',monospace;
+  --bg:var(--ink); --bg2:var(--ink-2); --bg3:var(--ink-3); --fg:var(--paper); --fg-dim:var(--paper-dim);
+}
+[data-theme="light"]{
+  --bg:#f4efe2; --bg2:#ffffff; --bg3:#ece5d3;
+  --fg:#1f1c2b; --fg-dim:#655f52;
+  --line: rgba(31,28,43,0.12);
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{background:var(--bg);color:var(--fg);font-family:var(--sans);line-height:1.5;transition:background .2s ease,color .2s ease;}
+a{color:inherit;text-decoration:none;cursor:pointer;}
+button{font-family:var(--sans);cursor:pointer;}
+img,svg{display:block;max-width:100%;}
+.container{max-width:1180px;margin:0 auto;padding:0 28px;}
+h1,h2,h3{font-family:var(--serif);font-weight:600;letter-spacing:-0.01em;}
+.eyebrow{font-family:var(--mono);font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--gold);display:inline-flex;align-items:center;gap:8px;}
+.eyebrow::before{content:"";width:16px;height:1px;background:var(--gold);}
+.view{display:none; min-height:70vh; padding-bottom:60px;}
+.view.active{display:block; animation:fade .35s ease;}
+@keyframes fade{from{opacity:0;transform:translateY(8px);}to{opacity:1;transform:translateY(0);}}
+
+/* NAV */
+header{position:sticky;top:0;z-index:50;background:color-mix(in srgb, var(--bg) 85%, transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line);}
+nav{display:flex;align-items:center;justify-content:space-between;padding:16px 28px;max-width:1180px;margin:0 auto;}
+.logo{display:flex;align-items:center;gap:10px;font-family:var(--serif);font-weight:700;font-size:19px;cursor:pointer;}
+.logo .mark{width:30px;height:30px;border-radius:7px;background:linear-gradient(150deg,var(--gold) 0%,var(--violet) 120%);display:flex;align-items:center;justify-content:center;font-family:var(--serif);font-weight:700;color:#191307;font-size:16px;}
+.nav-links{display:flex;gap:30px;font-size:14.5px;color:var(--fg-dim);}
+.nav-links a:hover{color:var(--fg);}
+.nav-links a.active{color:var(--gold);}
+.nav-right{display:flex;align-items:center;gap:12px;}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:11px 20px;border-radius:9px;font-weight:600;font-size:14px;cursor:pointer;border:1px solid transparent;transition:transform .15s ease,opacity .15s ease,border-color .15s ease;white-space:nowrap;}
+.btn:active{transform:scale(.97);}
+.btn-primary{background:linear-gradient(135deg,var(--gold) 0%,#c99a34 100%);color:#191307;}
+.btn-primary:hover{opacity:.92;}
+.btn-ghost{border-color:var(--line);color:var(--fg);background:transparent;}
+.btn-ghost:hover{border-color:var(--gold-soft);color:var(--gold-soft);}
+.btn-danger{border-color:rgba(226,113,109,0.4); color:var(--red); background:transparent;}
+.btn-sm{padding:8px 14px;font-size:13px;}
+.btn-block{width:100%;justify-content:center;}
+.user-chip{display:flex;align-items:center;gap:8px;padding:6px 12px 6px 6px;border:1px solid var(--line);border-radius:30px;font-size:13px;}
+.user-chip .av{width:26px;height:26px;border-radius:50%;background:linear-gradient(150deg,var(--violet),var(--gold));display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:#191307;}
+@media(max-width:900px){.nav-links{display:none;}}
+
+/* PAGE HERO */
+.page-hero{padding:64px 0 40px;border-bottom:1px solid var(--line);margin-bottom:56px;}
+.page-hero h1{font-size:clamp(30px,4vw,44px);margin-top:14px;}
+.page-hero p{color:var(--fg-dim);font-size:16px;max-width:600px;margin-top:12px;}
+
+/* CARDS generic */
+.card{background:var(--bg2);border:1px solid var(--line);border-radius:var(--radius);padding:24px;}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:18px;}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;}
+.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;}
+@media(max-width:900px){.grid3,.grid4{grid-template-columns:1fr 1fr;}}
+@media(max-width:560px){.grid2,.grid3,.grid4{grid-template-columns:1fr;}}
+
+/* toast */
+#toast-wrap{position:fixed;bottom:20px;right:20px;z-index:200;display:flex;flex-direction:column;gap:10px;}
+.toast{background:var(--ink-2);border:1px solid var(--line);border-left:3px solid var(--gold);color:var(--paper);padding:14px 18px;border-radius:10px;font-size:13.5px;box-shadow:0 20px 40px -18px rgba(0,0,0,.6);min-width:240px;animation:toastin .25s ease;}
+.toast.success{border-left-color:var(--green);}
+.toast.error{border-left-color:var(--red);}
+@keyframes toastin{from{opacity:0;transform:translateX(20px);}to{opacity:1;transform:translateX(0);}}
+
+/* forms */
+.field{margin-bottom:16px;}
+.field label{display:block;font-size:12.5px;color:var(--fg-dim);margin-bottom:6px;font-family:var(--mono);text-transform:uppercase;letter-spacing:.04em;}
+.field input,.field select,.field textarea{
+  width:100%;background:var(--bg3);border:1px solid var(--line);border-radius:9px;padding:12px 14px;color:var(--fg);font-family:var(--sans);font-size:14px;
+}
+.field textarea{resize:vertical;min-height:90px;}
+.field input:focus,.field textarea:focus,.field select:focus{outline:none;border-color:var(--gold);}
+.field .err{color:var(--red);font-size:12px;margin-top:6px;display:none;}
+.field.invalid input{border-color:var(--red);}
+.field.invalid .err{display:block;}
+.helptext{font-size:12.5px;color:var(--fg-dim);margin-top:-8px;margin-bottom:16px;}
+</style>
+</head>
+<body>
+
+<div id="toast-wrap"></div>
+
+<header>
+  <nav>
+    <div class="logo" onclick="go('home')"><span class="mark">B</span>BookFlow AI</div>
+    <div class="nav-links">
+      <a onclick="go('como-funciona')" data-nav="como-funciona">Como funciona</a>
+      <a onclick="go('recursos')" data-nav="recursos">Recursos</a>
+      <a onclick="go('planos')" data-nav="planos">Planos</a>
+      <a onclick="go('faq')" data-nav="faq">Perguntas</a>
+    </div>
+    <div class="nav-right" id="nav-right"></div>
+  </nav>
+</header>
+
+<main id="app"></main>
+
+<footer style="border-top:1px solid var(--line);padding:30px 0;">
+  <div class="container" style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:14px;">
+    <div class="logo" onclick="go('home')" style="font-size:16px;"><span class="mark" style="width:24px;height:24px;font-size:13px;">B</span>BookFlow AI</div>
+    <div style="font-size:12.5px;color:var(--fg-dim);">© 2026 BookFlow AI. Protótipo funcional de demonstração.</div>
+  </div>
+</footer>
+
+<script>
+/* ============ DADOS ============ */
+const PLANS = {
+  starter:{ id:'starter', name:'Starter', price:'R$ 49,90', priceNum:49.90, rank:1,
+    tag:null,
+    features:['Até 5 eBooks por mês','Capas com IA','Exportação em PDF','Página de vendas','Copy para redes sociais','Calculadora de lucro','Análise básica de TikTok','Suporte por e-mail']},
+  pro:{ id:'pro', name:'Pro', price:'R$ 97,90', priceNum:97.90, rank:2,
+    tag:'⭐ Mais vendido',
+    features:['eBooks, capas e páginas ilimitadas','Copy ilimitada','Análise avançada de TikTok','Estratégias de crescimento personalizadas','Comunidades e grupos do nicho','Planejamento de conteúdo TikTok','Suporte prioritário']},
+  elite:{ id:'elite', name:'Elite', price:'R$ 197,90', priceNum:197.90, rank:3,
+    tag:null,
+    features:['IA premium com respostas avançadas','Funis de vendas completos','Sequências de e-mail de venda','Estratégias de lançamento','Relatórios e análise de concorrentes','Sugestões automáticas de novos produtos','Acesso antecipado a novidades','Suporte VIP']}
+};
+const FEATURE_MIN_PLAN = {
+  ebook:'starter', capa:'starter', vendas:'starter', copy:'starter',
+  calculadora:'starter', tiktok:'starter',
+  divulgacao:'pro', comunidades:'pro',
+  funis:'elite'
+};
+const FEATURES_INFO = [
+  {id:'ebook', icon:'📘', name:'Criar eBook com IA', short:'Estrutura, capítulos e conteúdo completo a partir de um tema.',
+    beneficios:['Capítulos organizados automaticamente','Introdução, conclusão e CTA prontos','Exporta em PDF para vender'],
+    exemplo:'Digite "produtividade para freelancers" e receba um eBook de 8 capítulos em minutos.'},
+  {id:'capa', icon:'🎨', name:'Criar capa com IA', short:'Capas profissionais com variações de estilo para o seu nicho.',
+    beneficios:['Várias opções de layout e paleta','Alinhado ao tom do conteúdo','Pronta para usar na página de vendas'],
+    exemplo:'Escolha entre 3 variações de capa para o mesmo eBook e selecione a que mais converte.'},
+  {id:'vendas', icon:'🛒', name:'Página de vendas', short:'Estrutura completa de copy para converter visita em compra.',
+    beneficios:['Headline e subheadline persuasivas','Prova social e garantia inclusas','FAQ pronto para objeções'],
+    exemplo:'Cole o nome do produto e os benefícios — a IA monta a página pronta para publicar.'},
+  {id:'copy', icon:'✍️', name:'Copy de vendas', short:'Textos para WhatsApp, Instagram, TikTok, anúncios e e-mail.',
+    beneficios:['Um texto por canal, no tom certo','Sequência de follow-up inclusa','Pronto para copiar e colar'],
+    exemplo:'Gere 5 variações de texto para anunciar o lançamento do seu eBook nas redes.'},
+  {id:'divulgacao', icon:'📣', name:'Divulgação inteligente', short:'Plano de tráfego orgânico com calendário e scripts.',
+    beneficios:['Calendário de postagens sugerido','Ideias de vídeos curtos','Estratégia de lançamento estruturada'],
+    exemplo:'Receba 7 dias de conteúdo sugerido para lançar seu produto na próxima semana.'},
+  {id:'comunidades', icon:'👥', name:'Comunidades do nicho', short:'Sugestões de grupos, fóruns e redes para divulgar seu produto.',
+    beneficios:['Direcionado ao seu nicho específico','Sugestões de abordagem por canal','Respeita as regras de cada plataforma'],
+    exemplo:'Peça sugestões para o nicho "finanças pessoais" e receba tipos de comunidades para explorar.'},
+  {id:'tiktok', icon:'📱', name:'Análise de perfil TikTok', short:'Diagnóstico do seu perfil com sugestões de melhoria.',
+    beneficios:['Avaliação de bio e frequência','Oportunidades de monetização','Sugestões práticas de melhoria'],
+    exemplo:'Informe seus números atuais e receba um diagnóstico com próximos passos.'},
+  {id:'calculadora', icon:'📊', name:'Calculadora de lucro', short:'Projeção de receita, conversão e metas de venda.',
+    beneficios:['Cálculo instantâneo de lucro','Visualização simples em barras','Ajuda a definir metas realistas'],
+    exemplo:'Insira preço e visitantes esperados e veja o lucro estimado do mês.'}
+];
+const HOW_STEPS = [
+  {n:'01', t:'Criar eBook com IA', d:'Informe o tema, o público-alvo, o objetivo do conteúdo e o tom de voz desejado. A IA organiza automaticamente a estrutura, os capítulos, a introdução, a conclusão e a chamada para ação — tudo pronto para exportar em PDF.'},
+  {n:'02', t:'Criar capa com IA', d:'Depois do conteúdo pronto, a IA sugere capas com design moderno alinhado ao nicho, em variações de estilo para você escolher a que mais combina com o produto.'},
+  {n:'03', t:'Criar página de vendas', d:'Uma página completa é gerada com headline, subheadline, benefícios, prova social, garantia, chamada para ação e FAQ — estruturada para converter.'},
+  {n:'04', t:'Gerar copy de vendas', d:'Textos prontos para WhatsApp, Instagram, TikTok, anúncios e e-mails de venda, incluindo sequência de follow-up para quem ainda não comprou.'},
+  {n:'05', t:'Divulgação inteligente', d:'Um plano de divulgação personalizado com estratégias de tráfego orgânico, ideias de vídeos curtos, calendário de postagens e estratégia de lançamento.'},
+  {n:'06', t:'Encontrar comunidades do nicho', d:'A IA sugere tipos de grupos, fóruns e comunidades relevantes para divulgar seu produto, sempre respeitando as regras de cada plataforma.'},
+  {n:'07', t:'Analisar perfil do TikTok', d:'Envie os dados do seu perfil e receba uma análise de bio, frequência de postagem, potencial de crescimento e oportunidades de monetização.'},
+  {n:'08', t:'Calculadora de lucro', d:'Calcule receita estimada, taxa de conversão, ticket médio e lucro potencial em gráficos simples, para planejar metas de venda realistas.'}
+];
+const FAQ_ITEMS = [
+  {q:'Como funciona o sistema?', a:'Você acessa um painel único com botões para cada etapa da criação do seu produto digital: eBook, capa, página de vendas, copy, divulgação e mais. Cada recurso usa IA para gerar o conteúdo a partir das informações que você fornece.'},
+  {q:'Como criar eBooks?', a:'No painel, clique em "Criar eBook com IA", preencha tema, público-alvo, objetivo e tom de voz, e gere o conteúdo. Depois é só exportar em PDF pela função de impressão do navegador.'},
+  {q:'Como cancelar minha assinatura?', a:'Acesse Configurações → Gerenciar assinatura → Cancelar assinatura. O acesso permanece ativo até o fim do período já pago.'},
+  {q:'Como trocar de plano?', a:'Em Configurações → Gerenciar assinatura, escolha "Mudar de plano" e selecione o novo plano. A alteração é aplicada imediatamente neste protótipo.'},
+  {q:'Como acesso minha conta?', a:'Clique em "Entrar" no menu superior e informe e-mail e senha cadastrados. Se esqueceu a senha, use o link "Esqueci minha senha" na tela de login.'},
+  {q:'Como gerar páginas de vendas?', a:'No painel, abra "Página de vendas", informe o nome do produto, os principais benefícios e o preço. A IA monta headline, benefícios, prova social, garantia e FAQ automaticamente.'},
+  {q:'Como funciona a IA por trás do BookFlow AI?', a:'As ferramentas de texto (eBook, página de vendas, copy, divulgação, comunidades e análise de TikTok) usam um modelo de linguagem para gerar conteúdo a partir dos dados que você informa. A capa é montada por um mecanismo de design próprio, com variações de estilo.'},
+  {q:'Preciso saber escrever ou desenhar para usar a plataforma?', a:'Não. Você só precisa descrever o que quer — a IA cuida da escrita, do design da capa e da estrutura de venda.'}
+];
+
+/* ============ STORAGE / AUTH (simulação client-side) ============ */
+let session = null;      // {email}
+let usersDb = [];         // lista de usuários simulada
+let pendingPlan = null;   // plano escolhido antes do login
+let theme = 'dark';
+
+function simpleHash(str){ // NÃO é criptografia real — apenas para o protótipo
+  let h = 0; for(let i=0;i<str.length;i++){ h = (h<<5)-h+str.charCodeAt(i); h|=0; }
+  return 'h'+h;
+}
+
+/* Armazenamento: usa window.storage quando disponível (preview do Claude).
+   Fora dele (arquivo aberto direto no navegador, ou já hospedado em um domínio),
+   usa localStorage do próprio navegador como alternativa automática. */
+const hasArtifactStorage = (typeof window !== 'undefined' && !!window.storage);
+async function storageGet(key){
+  if(hasArtifactStorage){ try{ return await window.storage.get(key); }catch(e){ return null; } }
+  const v = localStorage.getItem('bookflow_'+key);
+  return v!==null ? {key, value:v} : null;
+}
+async function storageSet(key, value){
+  if(hasArtifactStorage){ try{ return await window.storage.set(key, value); }catch(e){ return null; } }
+  try{ localStorage.setItem('bookflow_'+key, value); return {key, value}; }catch(e){ return null; }
+}
+
+async function loadState(){
+  try{ const r = await storageGet('users_db'); usersDb = r ? JSON.parse(r.value) : []; }catch(e){ usersDb = []; }
+  try{ const r = await storageGet('session'); session = r && r.value ? JSON.parse(r.value) : null; }catch(e){ session = null; }
+  try{ const r = await storageGet('theme'); theme = r ? r.value : 'dark'; }catch(e){ theme = 'dark'; }
+  document.documentElement.setAttribute('data-theme', theme);
+}
+async function saveUsers(){ const r = await storageSet('users_db', JSON.stringify(usersDb)); if(!r) toast('Não foi possível salvar os dados agora.','error'); }
+async function saveSession(){ await storageSet('session', session ? JSON.stringify(session) : ''); }
+async function saveTheme(){ await storageSet('theme', theme); }
+
+/* Conta de testes pronta, com o plano Elite já liberado */
+async function ensureTestAccount(){
+  if(!findUser('teste@gmail.com')){
+    const next = new Date(); next.setDate(next.getDate()+30);
+    usersDb.push({
+      name: 'Conta de Testes',
+      email: 'teste@gmail.com',
+      passwordHash: simpleHash('teste123'),
+      plan: 'elite',
+      status: 'active',
+      nextBilling: next.toISOString().slice(0,10),
+      ebooksThisMonth: 0,
+      createdAt: Date.now()
+    });
+    await saveUsers();
+  }
+}
+
+function currentUser(){ if(!session) return null; return usersDb.find(u=>u.email===session.email) || null; }
+function findUser(email){ return usersDb.find(u=>u.email.toLowerCase()===email.toLowerCase()); }
+
+function toast(msg, kind){
+  const el = document.createElement('div');
+  el.className = 'toast'+(kind?' '+kind:'');
+  el.textContent = msg;
+  document.getElementById('toast-wrap').appendChild(el);
+  setTimeout(()=>{ el.style.opacity='0'; el.style.transition='opacity .3s'; setTimeout(()=>el.remove(),300); }, 3600);
+}
+
+/* ============ ROTEAMENTO ============ */
+let currentPage = 'home';
+function go(page, opts){
+  opts = opts || {};
+  if((page==='dashboard' || page==='config') && !currentUser()){
+    toast('Entre na sua conta para continuar.','error');
+    page = 'auth';
+  }
+  currentPage = page;
+  renderNav();
+  renderApp(opts);
+  window.scrollTo({top:0, behavior:'smooth'});
+}
+function renderNav(){
+  document.querySelectorAll('.nav-links a').forEach(a=>{
+    a.classList.toggle('active', a.dataset.nav===currentPage);
+  });
+  const u = currentUser();
+  const right = document.getElementById('nav-right');
+  if(u){
+    right.innerHTML = `
+      <button class="btn btn-ghost btn-sm" onclick="go('dashboard')">Painel</button>
+      <div class="user-chip" onclick="go('config')" title="Configurações">
+        <span class="av">${u.name.charAt(0).toUpperCase()}</span>${u.name.split(' ')[0]}
+      </div>`;
+  } else {
+    right.innerHTML = `
+      <button class="btn btn-ghost btn-sm" onclick="go('auth',{mode:'login'})">Entrar</button>
+      <button class="btn btn-primary btn-sm" onclick="go('auth',{mode:'signup'})">Comece agora</button>`;
+  }
+}
+
+/* ============ RENDER PRINCIPAL ============ */
+function renderApp(opts){
+  const app = document.getElementById('app');
+  const renderers = {
+    home: renderHome, 'como-funciona': renderComoFunciona, recursos: renderRecursos,
+    planos: renderPlanos, faq: renderFaq, auth: ()=>renderAuth(opts), checkout: ()=>renderCheckout(opts),
+    dashboard: renderDashboard, config: renderConfig
+  };
+  app.innerHTML = `<div class="view active">${(renderers[currentPage]||renderHome)()}</div>`;
+  afterRender();
+}
+
+/* ---- HOME ---- */
+function renderHome(){
+  return `
+  <section style="padding:76px 0 40px;">
+    <div class="container" style="display:grid;grid-template-columns:1.05fr .95fr;gap:56px;align-items:center;">
+      <div>
+        <span class="eyebrow">Criação de infoprodutos com IA</span>
+        <h1 style="font-size:clamp(34px,5vw,54px);line-height:1.05;margin:18px 0 20px;">Transforme uma ideia solta em <em style="font-style:italic;color:var(--gold-soft);">eBook pronto para vender</em>, hoje.</h1>
+        <p style="font-size:17px;color:var(--fg-dim);max-width:480px;margin-bottom:30px;">O BookFlow AI escreve o conteúdo, desenha a capa, monta a página de vendas e entrega o plano de divulgação. Você entra com o tema — a IA entrega o produto.</p>
+        <div style="display:flex;gap:14px;flex-wrap:wrap;">
+          <button class="btn btn-primary" onclick="go('auth',{mode:'signup'})">Criar meu primeiro eBook →</button>
+          <button class="btn btn-ghost" onclick="go('como-funciona')">Ver como funciona</button>
+        </div>
+      </div>
+      <div class="card" style="padding:28px;">
+        <div class="eyebrow" style="margin-bottom:12px;">Painel</div>
+        <div style="display:grid;gap:10px;">
+          ${FEATURES_INFO.slice(0,4).map(f=>`<div style="display:flex;align-items:center;gap:12px;padding:12px;background:var(--bg3);border-radius:9px;">
+            <span style="font-size:20px;">${f.icon}</span><div><div style="font-weight:600;font-size:14px;">${f.name}</div><div style="font-size:12px;color:var(--fg-dim);">${f.short}</div></div>
+          </div>`).join('')}
+        </div>
+      </div>
+    </div>
+  </section>
+  <section class="container" style="padding:50px 0;">
+    <div style="text-align:center;margin-bottom:40px;">
+      <span class="eyebrow">Planos</span>
+      <h2 style="font-size:clamp(26px,3.4vw,36px);margin-top:14px;">Escolha o ritmo da sua produção</h2>
+    </div>
+    ${pricingCardsHtml()}
+    <div style="text-align:center;margin-top:26px;">
+      <a onclick="go('planos')" style="color:var(--gold-soft);font-size:14px;cursor:pointer;">Ver comparação completa entre planos →</a>
+    </div>
+  </section>
+  <section style="background:var(--bg2);border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:60px 0;">
+    <div class="container" style="text-align:center;">
+      <h2 style="font-size:clamp(24px,3vw,32px);margin-bottom:16px;">Seu próximo produto digital começa com uma frase.</h2>
+      <button class="btn btn-primary" onclick="go('auth',{mode:'signup'})">Começar agora →</button>
+    </div>
+  </section>`;
+}
+
+/* ---- COMO FUNCIONA ---- */
+function renderComoFunciona(){
+  return `
+  <div class="page-hero container">
+    <span class="eyebrow">Guia completo</span>
+    <h1>Como funciona o BookFlow AI</h1>
+    <p>O BookFlow AI é uma plataforma que usa Inteligência Artificial para transformar uma ideia em produto digital pronto para vender — do conteúdo à divulgação, em um painel único, sem experiência técnica necessária.</p>
+  </div>
+  <div class="container">
+    <div style="display:grid;gap:22px;">
+      ${HOW_STEPS.map(s=>`
+        <div class="card" style="display:grid;grid-template-columns:70px 1fr;gap:20px;align-items:flex-start;">
+          <div style="font-family:var(--mono);font-size:13px;color:var(--gold);">${s.n}</div>
+          <div><h3 style="font-size:19px;margin-bottom:8px;">${s.t}</h3><p style="color:var(--fg-dim);font-size:14.5px;">${s.d}</p></div>
+        </div>`).join('')}
+    </div>
+    <div style="text-align:center;margin:50px 0;">
+      <button class="btn btn-primary" onclick="go('auth',{mode:'signup'})">Quero começar agora →</button>
+    </div>
+  </div>`;
+}
+
+/* ---- RECURSOS ---- */
+function renderRecursos(){
+  return `
+  <div class="page-hero container">
+    <span class="eyebrow">Recursos</span>
+    <h1>Tudo o que você pode fazer na plataforma</h1>
+    <p>Cada recurso resolve uma parte do trabalho de lançar um produto digital. Veja o que cada um entrega.</p>
+  </div>
+  <div class="container">
+    <div class="grid3">
+      ${FEATURES_INFO.map(f=>`
+        <div class="card">
+          <div style="font-size:26px;margin-bottom:12px;">${f.icon}</div>
+          <h3 style="font-size:17px;margin-bottom:8px;">${f.name}</h3>
+          <p style="font-size:13.5px;color:var(--fg-dim);margin-bottom:14px;">${f.short}</p>
+          <div style="font-family:var(--mono);font-size:10.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--gold);margin-bottom:8px;">Benefícios</div>
+          <ul style="list-style:none;margin-bottom:14px;">
+            ${f.beneficios.map(b=>`<li style="font-size:13px;color:var(--fg-dim);padding:4px 0;">— ${b}</li>`).join('')}
+          </ul>
+          <div style="font-family:var(--mono);font-size:10.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--violet);margin-bottom:6px;">Exemplo de uso</div>
+          <p style="font-size:12.5px;color:var(--fg-dim);font-style:italic;">${f.exemplo}</p>
+        </div>`).join('')}
+    </div>
+  </div>`;
+}
+
+/* ---- PLANOS ---- */
+function pricingCardsHtml(){
+  return `<div class="grid3">
+    ${Object.values(PLANS).map(p=>`
+      <div class="card" style="${p.id==='pro' ? 'border-color:var(--gold);position:relative;transform:scale(1.03);':''}">
+        ${p.tag?`<span style="display:inline-block;font-family:var(--mono);font-size:10px;background:var(--gold);color:#1b1409;padding:4px 10px;border-radius:20px;margin-bottom:12px;">${p.tag}</span>`:''}
+        <h3 style="font-size:19px;">${p.name}</h3>
+        <div style="font-family:var(--serif);font-size:32px;margin:10px 0 16px;">${p.price}<span style="font-size:13px;font-family:var(--sans);color:var(--fg-dim);">/mês</span></div>
+        <ul style="list-style:none;margin-bottom:20px;">
+          ${p.features.map(f=>`<li style="font-size:13px;color:var(--fg-dim);padding:7px 0;border-top:1px solid var(--line);">— ${f}</li>`).join('')}
+        </ul>
+        <button class="btn ${p.id==='pro'?'btn-primary':'btn-ghost'} btn-block" onclick="selectPlan('${p.id}')">Assinar agora</button>
+      </div>`).join('')}
+  </div>`;
+}
+function renderPlanos(){
+  const rows = ['Até 5 eBooks/mês','eBooks ilimitados','Capas com IA','Página de vendas','Copy ilimitada','Análise avançada de TikTok','Comunidades do nicho','Funis de vendas completos','Suporte prioritário/VIP'];
+  const matrix = {
+    'Até 5 eBooks/mês':['✓','—','—'],
+    'eBooks ilimitados':['—','✓','✓'],
+    'Capas com IA':['✓','✓','✓'],
+    'Página de vendas':['✓','✓','✓'],
+    'Copy ilimitada':['—','✓','✓'],
+    'Análise avançada de TikTok':['—','✓','✓'],
+    'Comunidades do nicho':['—','✓','✓'],
+    'Funis de vendas completos':['—','—','✓'],
+    'Suporte prioritário/VIP':['e-mail','prioritário','VIP']
+  };
+  return `
+  <div class="page-hero container">
+    <span class="eyebrow">Planos</span>
+    <h1>Escolha o ritmo da sua produção</h1>
+    <p>Comece pequeno ou libere a produção ilimitada — o painel é o mesmo, o alcance é que muda.</p>
+  </div>
+  <div class="container">
+    ${pricingCardsHtml()}
+    <div class="card" style="margin-top:44px;overflow-x:auto;">
+      <table style="width:100%;border-collapse:collapse;font-size:13.5px;min-width:520px;">
+        <thead><tr>
+          <th style="text-align:left;padding:10px;color:var(--fg-dim);font-weight:500;">Recurso</th>
+          <th style="padding:10px;color:var(--fg-dim);">Starter</th>
+          <th style="padding:10px;color:var(--gold);">Pro</th>
+          <th style="padding:10px;color:var(--fg-dim);">Elite</th>
+        </tr></thead>
+        <tbody>
+          ${rows.map(r=>`<tr style="border-top:1px solid var(--line);">
+            <td style="padding:10px;">${r}</td>
+            <td style="padding:10px;text-align:center;color:var(--fg-dim);">${matrix[r][0]}</td>
+            <td style="padding:10px;text-align:center;color:var(--gold-soft);font-weight:600;">${matrix[r][1]}</td>
+            <td style="padding:10px;text-align:center;color:var(--fg-dim);">${matrix[r][2]}</td>
+          </tr>`).join('')}
+        </tbody>
+      </table>
+    </div>
+  </div>`;
+}
+function selectPlan(planId){
+  if(!currentUser()){
+    pendingPlan = planId;
+    toast('Crie sua conta para continuar a assinatura.');
+    go('auth',{mode:'signup'});
+    return;
+  }
+  go('checkout',{plan:planId});
+}
+
+/* ---- FAQ ---- */
+function renderFaq(){
+  return `
+  <div class="page-hero container">
+    <span class="eyebrow">Perguntas frequentes</span>
+    <h1>Antes de começar</h1>
+  </div>
+  <div class="container" style="max-width:760px;">
+    ${FAQ_ITEMS.map((it,i)=>`
+      <div class="card" style="margin-bottom:12px;padding:0;">
+        <div onclick="toggleFaq(${i})" style="padding:18px 22px;display:flex;justify-content:space-between;align-items:center;cursor:pointer;">
+          <h3 style="font-size:15.5px;">${it.q}</h3>
+          <span id="faq-plus-${i}" style="font-size:20px;color:var(--gold);transition:transform .2s;">+</span>
+        </div>
+        <div id="faq-a-${i}" style="max-height:0;overflow:hidden;transition:max-height .3s ease;">
+          <p style="padding:0 22px 18px;color:var(--fg-dim);font-size:14px;">${it.a}</p>
+        </div>
+      </div>`).join('')}
+  </div>`;
+}
+function toggleFaq(i){
+  const a = document.getElementById('faq-a-'+i);
+  const plus = document.getElementById('faq-plus-'+i);
+  const open = a.style.maxHeight && a.style.maxHeight !== '0px';
+  document.querySelectorAll('[id^="faq-a-"]').forEach(el=>el.style.maxHeight='0px');
+  document.querySelectorAll('[id^="faq-plus-"]').forEach(el=>el.style.transform='rotate(0deg)');
+  if(!open){ a.style.maxHeight = a.scrollHeight+'px'; plus.style.transform='rotate(45deg)'; }
+}
+/* ---- AUTENTICAÇÃO ---- */
+function renderAuth(opts){
+  const mode = (opts && opts.mode) || 'login';
+  return `
+  <div class="container" style="max-width:440px;padding-top:70px;">
+    <div class="card">
+      <div style="display:flex;gap:6px;background:var(--bg3);border-radius:10px;padding:4px;margin-bottom:26px;">
+        <button class="btn btn-sm" style="flex:1;${mode==='login'?'background:var(--bg2);':'background:transparent;border-color:transparent;'}" onclick="go('auth',{mode:'login'})">Entrar</button>
+        <button class="btn btn-sm" style="flex:1;${mode==='signup'?'background:var(--bg2);':'background:transparent;border-color:transparent;'}" onclick="go('auth',{mode:'signup'})">Criar conta</button>
+      </div>
+      ${mode==='login' ? loginFormHtml() : signupFormHtml()}
+    </div>
+  </div>`;
+}
+function loginFormHtml(){
+  return `
+    <h2 style="font-size:22px;margin-bottom:18px;">Entrar na sua conta</h2>
+    <div class="field" id="f-login-email"><label>E-mail</label><input type="email" id="login-email" placeholder="voce@email.com"><div class="err">Informe um e-mail válido.</div></div>
+    <div class="field" id="f-login-pass"><label>Senha</label><input type="password" id="login-pass" placeholder="••••••••"><div class="err">Informe sua senha.</div></div>
+    <button class="btn btn-primary btn-block" onclick="doLogin()">Entrar</button>
+    <div style="text-align:center;margin-top:14px;">
+      <a onclick="doForgotPassword()" style="font-size:13px;color:var(--fg-dim);">Esqueci minha senha</a>
+    </div>
+    <div style="text-align:center;margin-top:10px;font-size:13px;color:var(--fg-dim);">
+      Não possui conta? <a onclick="go('auth',{mode:'signup'})" style="color:var(--gold-soft);">Criar conta</a>
+    </div>`;
+}
+function signupFormHtml(){
+  return `
+    <h2 style="font-size:22px;margin-bottom:18px;">Criar minha conta</h2>
+    <div class="field" id="f-su-name"><label>Nome</label><input type="text" id="su-name" placeholder="Seu nome"><div class="err">Informe seu nome.</div></div>
+    <div class="field" id="f-su-email"><label>E-mail</label><input type="email" id="su-email" placeholder="voce@email.com"><div class="err">Informe um e-mail válido.</div></div>
+    <div class="field" id="f-su-pass"><label>Senha</label><input type="password" id="su-pass" placeholder="Mínimo 6 caracteres"><div class="err">A senha precisa ter ao menos 6 caracteres.</div></div>
+    <div class="field" id="f-su-pass2"><label>Confirmar senha</label><input type="password" id="su-pass2" placeholder="Repita a senha"><div class="err">As senhas não coincidem.</div></div>
+    <button class="btn btn-primary btn-block" onclick="doSignup()">Criar conta</button>
+    <div style="text-align:center;margin-top:14px;font-size:13px;color:var(--fg-dim);">
+      Já possui uma conta? <a onclick="go('auth',{mode:'login'})" style="color:var(--gold-soft);">Entrar</a>
+    </div>`;
+}
+function setFieldError(id, invalid){
+  const el = document.getElementById('f-'+id);
+  if(el) el.classList.toggle('invalid', invalid);
+}
+async function doSignup(){
+  const name = document.getElementById('su-name').value.trim();
+  const email = document.getElementById('su-email').value.trim();
+  const pass = document.getElementById('su-pass').value;
+  const pass2 = document.getElementById('su-pass2').value;
+  let ok = true;
+  setFieldError('su-name', !name); if(!name) ok=false;
+  const emailValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+  setFieldError('su-email', !emailValid); if(!emailValid) ok=false;
+  setFieldError('su-pass', pass.length<6); if(pass.length<6) ok=false;
+  setFieldError('su-pass2', pass!==pass2); if(pass!==pass2) ok=false;
+  if(!ok){ toast('Verifique os campos destacados.','error'); return; }
+  if(findUser(email)){ toast('Já existe uma conta com esse e-mail.','error'); setFieldError('su-email', true); return; }
+  const user = {name, email, passwordHash:simpleHash(pass), plan:null, status:'inactive', nextBilling:null, ebooksThisMonth:0, createdAt:Date.now()};
+  usersDb.push(user); await saveUsers();
+  session = {email}; await saveSession();
+  toast('Conta criada com sucesso!','success');
+  renderNav();
+  if(pendingActivationPlan){ const p = pendingActivationPlan; pendingActivationPlan=null; await activatePlan(p); return; }
+  if(pendingPlan){ const p = pendingPlan; pendingPlan=null; go('checkout',{plan:p}); }
+  else { go('planos'); }
+}
+async function doLogin(){
+  const email = document.getElementById('login-email').value.trim();
+  const pass = document.getElementById('login-pass').value;
+  const emailValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+  setFieldError('login-email', !emailValid);
+  setFieldError('login-pass', !pass);
+  if(!emailValid || !pass){ toast('Verifique os campos destacados.','error'); return; }
+  const user = findUser(email);
+  if(!user || user.passwordHash !== simpleHash(pass)){
+    toast('E-mail ou senha incorretos.','error');
+    setFieldError('login-pass', true);
+    return;
+  }
+  session = {email}; await saveSession();
+  toast('Bem-vindo(a) de volta, '+user.name.split(' ')[0]+'!','success');
+  renderNav();
+  if(pendingActivationPlan){ const p = pendingActivationPlan; pendingActivationPlan=null; await activatePlan(p); return; }
+  if(pendingPlan){ const p = pendingPlan; pendingPlan=null; go('checkout',{plan:p}); }
+  else if(user.plan && user.status==='active'){ go('dashboard'); }
+  else { go('planos'); }
+}
+function doForgotPassword(){
+  const email = document.getElementById('login-email') ? document.getElementById('login-email').value.trim() : '';
+  if(!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){ toast('Informe seu e-mail no campo acima primeiro.','error'); return; }
+  toast('Se existir uma conta com esse e-mail, enviamos instruções de recuperação.','success');
+}
+async function doLogout(){
+  session = null; await saveSession();
+  toast('Sessão encerrada.');
+  renderNav();
+  go('home');
+}
+
+/* ---- CHECKOUT REAL (Yampi) ---- */
+const PLAN_LINKS = {
+  starter: 'https://bookflow-ai.pay.yampi.com.br/r/CKV7O7FU5R',
+  pro:     'https://bookflow-ai.pay.yampi.com.br/r/DWGRYAYL7N',
+  elite:   'https://bookflow-ai.pay.yampi.com.br/r/BV14VHZ2AT'
+};
+function renderCheckout(opts){
+  const plan = PLANS[(opts && opts.plan) || 'pro'];
+  return `
+  <div class="container" style="max-width:520px;padding-top:60px;">
+    <span class="eyebrow">Finalizar assinatura</span>
+    <h1 style="font-size:26px;margin:14px 0 24px;">Assinar plano ${plan.name}</h1>
+    <div class="card" style="margin-bottom:20px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+        <div><div style="font-weight:600;">Plano ${plan.name}</div><div style="font-size:12.5px;color:var(--fg-dim);">Cobrança mensal recorrente</div></div>
+        <div style="font-family:var(--serif);font-size:22px;">${plan.price}</div>
+      </div>
+      <div style="border-top:1px solid var(--line);padding-top:14px;">
+        <p style="font-size:13px;color:var(--fg-dim);">Você será redirecionado para o ambiente de pagamento seguro da Yampi. Após a aprovação, seu plano <strong style="color:var(--gold-soft);">${plan.name}</strong> é liberado automaticamente na sua conta (${currentUser()?currentUser().email:''}).</p>
+      </div>
+    </div>
+    <button class="btn btn-primary btn-block" onclick="goToYampiCheckout('${plan.id}')">Ir para pagamento seguro →</button>
+    <p style="font-size:11.5px;color:var(--fg-dim);margin-top:12px;text-align:center;">
+      Pagamento processado pela Yampi. Ao concluir, você retornará automaticamente para o painel com o plano ativado.
+    </p>
+  </div>`;
+}
+function goToYampiCheckout(planId){
+  const url = PLAN_LINKS[planId];
+  if(!url){ toast('Link de pagamento não encontrado para este plano.','error'); return; }
+  window.open(url, '_blank');
+  toast('Continue o pagamento na aba que abrimos. Assim que aprovado, seu plano é liberado aqui.','success');
+}
+
+/* ---- ATIVAÇÃO AUTOMÁTICA APÓS RETORNO DA YAMPI ----
+   Configure em Yampi: Checkout > Redirecionamento > URL de redirecionamento pós-compra
+   para cada produto, apontando para o endereço público deste app + "?plano=starter" (ou pro / elite).
+   Ex: https://seu-dominio.com/bookflow-ai-app.html?plano=pro
+   Isso NÃO confirma o pagamento de forma segura por si só (qualquer pessoa poderia
+   digitar essa URL manualmente). Para produção real, o ideal é validar o pedido no
+   backend via webhook da Yampi antes de liberar o plano — ver aviso no final da resposta. */
+let pendingActivationPlan = null;
+function readActivationFromUrl(){
+  const params = new URLSearchParams(window.location.search);
+  const plano = params.get('plano');
+  if(plano && PLANS[plano]){
+    pendingActivationPlan = plano;
+    history.replaceState({}, '', window.location.pathname);
+  }
+}
+async function activatePlan(planId){
+  const user = currentUser();
+  if(!user){ return; }
+  user.plan = planId; user.status = 'active';
+  const next = new Date(); next.setDate(next.getDate()+30);
+  user.nextBilling = next.toISOString().slice(0,10);
+  user.ebooksThisMonth = 0;
+  await saveUsers();
+  toast('Pagamento identificado! Plano '+PLANS[planId].name+' liberado automaticamente.','success');
+  go('dashboard');
+}
+/* ---- PERMISSÕES ---- */
+function hasAccess(user, featureId){
+  if(!user || !user.plan || user.status!=='active') return false;
+  return PLANS[user.plan].rank >= PLANS[FEATURE_MIN_PLAN[featureId]].rank;
+}
+
+/* ---- DASHBOARD ---- */
+let activeTool = null;
+function renderDashboard(){
+  const u = currentUser();
+  if(!u.plan || u.status!=='active'){
+    return `<div class="container" style="padding-top:60px;text-align:center;max-width:500px;">
+      <span class="eyebrow">Painel</span>
+      <h1 style="font-size:24px;margin:14px 0;">Você ainda não tem um plano ativo</h1>
+      <p style="color:var(--fg-dim);margin-bottom:24px;">Escolha um plano para desbloquear o painel de criação.</p>
+      <button class="btn btn-primary" onclick="go('planos')">Ver planos</button>
+    </div>`;
+  }
+  const plan = PLANS[u.plan];
+  return `
+  <div class="container" style="padding-top:44px;">
+    <div class="card" style="display:flex;flex-wrap:wrap;gap:24px;justify-content:space-between;align-items:center;margin-bottom:34px;">
+      <div style="display:flex;align-items:center;gap:14px;">
+        <span class="av" style="width:44px;height:44px;border-radius:50%;background:linear-gradient(150deg,var(--violet),var(--gold));display:flex;align-items:center;justify-content:center;font-weight:700;color:#191307;font-size:16px;">${u.name.charAt(0).toUpperCase()}</span>
+        <div><div style="font-weight:700;font-size:16px;">${u.name}</div><div style="font-size:12.5px;color:var(--fg-dim);">${u.email}</div></div>
+      </div>
+      <div style="display:flex;gap:26px;flex-wrap:wrap;">
+        <div><div style="font-size:11px;color:var(--fg-dim);font-family:var(--mono);text-transform:uppercase;">Plano</div><div style="font-weight:600;color:var(--gold-soft);">${plan.name}</div></div>
+        <div><div style="font-size:11px;color:var(--fg-dim);font-family:var(--mono);text-transform:uppercase;">Status</div><div style="font-weight:600;color:var(--green);">Ativo</div></div>
+        <div><div style="font-size:11px;color:var(--fg-dim);font-family:var(--mono);text-transform:uppercase;">Próxima cobrança</div><div style="font-weight:600;">${u.nextBilling}</div></div>
+      </div>
+      <button class="btn btn-ghost btn-sm" onclick="go('config')">Configurações</button>
+    </div>
+
+    <div class="grid4" id="tool-grid" style="margin-bottom:30px;">
+      ${FEATURES_INFO.map(f=>{
+        const unlocked = hasAccess(u, f.id);
+        return `<div class="card" style="cursor:pointer;text-align:center;${unlocked?'':'opacity:.55;'}" onclick="${unlocked?`openTool('${f.id}')`:`toast('Recurso disponível a partir do plano '+PLANS['${FEATURE_MIN_PLAN[f.id]}'].name+'.','error')`}">
+          <div style="font-size:24px;margin-bottom:8px;">${unlocked?f.icon:'🔒'}</div>
+          <div style="font-weight:600;font-size:13.5px;">${f.name}</div>
+          ${!unlocked?`<div style="font-size:11px;color:var(--gold-soft);margin-top:6px;">Requer ${PLANS[FEATURE_MIN_PLAN[f.id]].name}</div>`:''}
+        </div>`;
+      }).join('')}
+    </div>
+
+    <div id="tool-panel"></div>
+  </div>`;
+}
+function openTool(id){
+  activeTool = id;
+  const panel = document.getElementById('tool-panel');
+  const renderers = {
+    ebook: toolEbookHtml, capa: toolCapaHtml, vendas: toolVendasHtml, copy: toolCopyHtml,
+    divulgacao: toolDivulgacaoHtml, comunidades: toolComunidadesHtml, tiktok: toolTiktokHtml, calculadora: toolCalculadoraHtml
+  };
+  panel.innerHTML = `<div class="card" style="border-color:var(--gold);">${renderers[id]()}</div>`;
+  panel.scrollIntoView({behavior:'smooth', block:'start'});
+}
+
+/* ---- CHAMADA À IA (via backend próprio — nunca chame a API de IA com a chave no navegador) ---- */
+async function callClaude(prompt){
+  const response = await fetch("/api/generate", {
+    method: "POST",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({ prompt })
+  });
+  if(!response.ok) throw new Error('Falha na chamada da API: '+response.status);
+  const data = await response.json();
+  const text = (data.content||[]).filter(b=>b.type==='text').map(b=>b.text).join('\n');
+  if(!text) throw new Error('Resposta vazia da API');
+  return text;
+}
+function mdToHtml(text){
+  return text.split(/\n{2,}/).map(p=>`<p style="margin-bottom:10px;font-size:13.5px;color:var(--fg-dim);white-space:pre-wrap;">${p.replace(/</g,'&lt;')}</p>`).join('');
+}
+/* Executa a geração: tenta a IA primeiro; se não houver conexão com a API
+   (ex: arquivo rodando sem o backend próprio configurado), usa
+   automaticamente um gerador local baseado nos dados informados, para que
+   o botão sempre entregue um resultado real e utilizável. */
+async function runGeneration(btn, resultId, promptBuilder, fallbackBuilder){
+  const original = btn.textContent;
+  btn.disabled = true; btn.textContent = 'Gerando…';
+  const resultEl = document.getElementById(resultId);
+  resultEl.innerHTML = `<p style="color:var(--fg-dim);font-size:13px;">Gerando conteúdo, aguarde alguns segundos…</p>`;
+  let finalText = '';
+  try{
+    const prompt = promptBuilder();
+    finalText = await callClaude(prompt);
+    resultEl.innerHTML = mdToHtml(finalText) + `<p style="font-size:11px;color:var(--fg-dim);margin-top:6px;">Gerado por IA.</p>`;
+  }catch(e){
+    finalText = fallbackBuilder ? fallbackBuilder() : 'Não foi possível gerar agora. Tente novamente.';
+    resultEl.innerHTML = mdToHtml(finalText) + `<p style="font-size:11px;color:var(--gold-soft);margin-top:6px;">Gerado no modo local — sem conexão com a IA neste momento. O conteúdo é real e editável, mas para gerar via IA de fato, este app precisa estar rodando com o backend próprio conectado a uma API de IA (ex: Gemini).</p>`;
+  }
+  btn.disabled = false; btn.textContent = original;
+  return finalText;
+}
+
+/* ---- GERADORES LOCAIS (funcionam 100% offline, sem depender de API) ---- */
+function cap(s){ return s ? s.charAt(0).toUpperCase()+s.slice(1) : s; }
+function localEbook(tema, publico, objetivo, tom){
+  const t = tema || 'seu tema';
+  return `TÍTULO SUGERIDO: ${cap(t)} — Guia Prático e Direto ao Ponto
+
+SUMÁRIO
+Capítulo 1 — Por que ${t} importa: o cenário atual e por que agora é o momento certo para ${publico||'o leitor'} agir.
+Capítulo 2 — Os erros mais comuns em ${t}: o que trava a maioria das pessoas e como evitar.
+Capítulo 3 — Os fundamentos: os conceitos essenciais explicados de forma simples.
+Capítulo 4 — Passo a passo prático: como aplicar ${t} no dia a dia, sem complicação.
+Capítulo 5 — Ferramentas e recursos: o que usar para acelerar os resultados.
+Capítulo 6 — Casos práticos: exemplos de como aplicar o conteúdo na rotina real.
+Capítulo 7 — Mantendo o resultado: como não voltar ao ponto de partida.
+Capítulo 8 — Próximos passos: para onde ir depois de terminar este eBook.
+
+INTRODUÇÃO
+Se você chegou até aqui, provavelmente já sentiu que ${objetivo||'lidar com '+t} não deveria ser tão difícil quanto parece. Este eBook foi criado para ${publico||'quem busca resultado prático'}, em um tom ${(tom||'direto').toLowerCase()}, sem enrolação — só o que funciona.
+
+CONCLUSÃO
+Você não precisa dominar tudo de uma vez. O importante é começar pelo Capítulo 1 e avançar no seu ritmo, aplicando cada etapa antes de seguir para a próxima.
+
+CHAMADA PARA AÇÃO
+Pronto para dar o próximo passo com ${t}? Comece agora mesmo pelo primeiro capítulo — e volte sempre que precisar revisar um conceito.`;
+}
+function localVendas(produto, beneficios, preco){
+  const nome = produto || 'seu produto';
+  const lista = (beneficios||'').split(/\n|,/).map(b=>b.trim()).filter(Boolean);
+  const bens = lista.length ? lista : ['Resultado prático em pouco tempo','Sem complicação técnica','Acesso imediato após a compra','Suporte para tirar dúvidas'];
+  return `HEADLINE: Descubra como ${nome} pode transformar sua rotina — sem enrolação.
+
+SUBHEADLINE: O caminho mais direto para quem quer resultado, não teoria.
+
+BENEFÍCIOS:
+${bens.slice(0,4).map(b=>'— '+b).join('\n')}
+
+PROVA SOCIAL: Pessoas que já aplicaram esse método relatam mudanças perceptíveis já nas primeiras semanas de uso.
+
+GARANTIA: 7 dias de garantia incondicional — se não gostar, devolvemos 100% do valor investido.
+
+CHAMADA PARA AÇÃO: Garanta ${nome} agora por ${preco||'um investimento acessível'} e comece hoje mesmo.
+
+FAQ
+P: Funciona para iniciantes? R: Sim, o conteúdo foi pensado para quem está começando do zero.
+P: Por quanto tempo tenho acesso? R: O acesso é vitalício, você pode consultar quando quiser.
+P: E se eu não gostar? R: Você tem 7 dias de garantia total, sem burocracia.`;
+}
+function localCopy(produto, canais){
+  const nome = produto || 'seu produto';
+  const templates = {
+    'WhatsApp': `Oi! Passando pra te contar sobre o ${nome} — algo simples que pode te ajudar bastante agora. Quer que eu te mande mais detalhes?`,
+    'Instagram': `${cap(nome)} chegou. 🚀 Se você já sentiu que precisava disso, o link está na bio. Corre que as condições de lançamento não ficam por muito tempo.`,
+    'TikTok': `Você não sabia que precisava do ${nome} até ver esse vídeo. 👀 Salva esse post e clica no link para garantir o seu.`,
+    'Anúncio pago': `${cap(nome)}: o método direto para quem quer resultado sem complicação. Clique e garanta o seu acesso agora com condição especial de lançamento.`,
+    'E-mail de venda': `Assunto: Isso pode mudar sua rotina\n\nOlá! Se você chegou até aqui é porque já percebeu que algo precisa mudar. O ${nome} foi criado exatamente para isso. Clique no link abaixo e comece hoje mesmo.`
+  };
+  return canais.map(c=>`**${c}**\n${templates[c]||'Texto de divulgação para '+c+'.'}`).join('\n\n');
+}
+function localDivulgacao(nicho, dias){
+  const n = nicho || 'seu nicho';
+  const diasList = ['Segunda','Terça','Quarta','Quinta','Sexta','Sábado','Domingo'].slice(0, Math.min(7, Math.max(1, dias)));
+  return `ESTRATÉGIAS DE TRÁFEGO ORGÂNICO
+— Publicar conteúdo educativo curto sobre ${n}, mostrando um problema comum e a solução.
+— Usar bastidores da criação do produto para gerar identificação com o público de ${n}.
+— Responder dúvidas reais de comentários/mensagens em formato de vídeo curto.
+
+IDEIAS DE VÍDEOS CURTOS
+1. "3 erros que quem busca ${n} ainda comete"
+2. "O que ninguém te conta sobre ${n}"
+3. Bastidores de como você criou o produto
+4. Depoimento ou resultado (seu ou de um cliente)
+
+CALENDÁRIO DA SEMANA
+${diasList.map((d,i)=>`${d}: ${['Conteúdo educativo','Bastidores','Prova social / depoimento','Dica rápida','Chamada para ação direta','Vídeo de dúvida respondida','Resumo da semana'][i%7]}`).join('\n')}
+
+ESTRATÉGIA DE LANÇAMENTO (3 ETAPAS)
+1. Aquecimento: conteúdo educativo sobre ${n} nos dias anteriores, sem vender ainda.
+2. Abertura: anúncio do produto com condição especial por tempo limitado.
+3. Reforço: depoimentos e lembretes de urgência até o fechamento do carrinho.`;
+}
+function localComunidades(nicho){
+  const n = nicho || 'seu nicho';
+  return `TIPOS DE COMUNIDADES PARA EXPLORAR (nicho: ${n})
+— Grupos de Facebook voltados especificamente para ${n}, buscando por termos como "${n} grupo" ou "${n} comunidade".
+— Servidores de Discord sobre ${n} ou temas próximos.
+— Fóruns especializados e comunidades no Reddit relacionadas a ${n}.
+— Hashtags no Instagram e TikTok ligadas a ${n}, para identificar criadores e páginas do nicho.
+— Comunidades no Telegram, buscando por canais e grupos públicos sobre ${n}.
+
+LEMBRETE IMPORTANTE
+Antes de divulgar em qualquer comunidade, leia as regras do grupo — muitas proíbem divulgação direta de produtos e preferem que você participe genuinamente antes de compartilhar algo.`;
+}
+function localTiktok(bio, seg, posts, views, advanced){
+  seg = Number(seg)||0; posts = Number(posts)||0; views = Number(views)||0;
+  const engajamento = seg>0 ? ((views/seg)*100).toFixed(1) : '0';
+  const pontos = [];
+  if(!bio) pontos.push('Sua bio está vazia — adicione uma frase clara sobre o que você entrega e um motivo para seguir.');
+  if(posts < 3) pontos.push('Menos de 3 postagens por semana tende a travar o crescimento — tente aumentar a frequência gradualmente.');
+  if(seg>0 && (views/seg) < 0.3) pontos.push('Sua taxa de visualização em relação aos seguidores está baixa — vale testar formatos diferentes de vídeo.');
+  if(pontos.length===0) pontos.push('Seus números indicam uma base saudável — o próximo passo é manter a consistência e testar variações de conteúdo.');
+  return `DIAGNÓSTICO DO PERFIL
+Seguidores: ${seg} | Postagens/semana: ${posts} | Visualizações médias: ${views}
+Taxa de visualização em relação aos seguidores: aproximadamente ${engajamento}%
+
+PONTOS DE ATENÇÃO
+${pontos.map(p=>'— '+p).join('\n')}
+
+${advanced ? `OPORTUNIDADES DE MONETIZAÇÃO\n— Com esse volume de audiência, é possível testar a divulgação de um infoproduto próprio de baixo ticket.\n— Parcerias pontuais com outras contas do mesmo nicho podem acelerar o alcance.\n\n` : ''}SUGESTÕES PRÁTICAS
+1. Ajuste a bio para deixar claro o que o visitante ganha ao seguir.
+2. Poste com mais regularidade, mesmo que em formato simples.
+3. Analise os vídeos com melhor desempenho e repita o padrão que funcionou.`;
+}
+
+/* ---- FERRAMENTA: EBOOK ---- */
+function toolEbookHtml(){
+  const u = currentUser();
+  const limitNote = u.plan==='starter' ? `<p class="helptext">Plano Starter: ${u.ebooksThisMonth||0}/5 eBooks usados este mês.</p>` : '';
+  return `
+    <h3 style="margin-bottom:16px;">📘 Criar eBook com IA</h3>
+    <div class="field"><label>Tema</label><input id="eb-tema" placeholder="Ex: produtividade para freelancers"></div>
+    <div class="field"><label>Público-alvo</label><input id="eb-publico" placeholder="Ex: freelancers iniciantes"></div>
+    <div class="field"><label>Objetivo do conteúdo</label><input id="eb-objetivo" placeholder="Ex: ensinar a organizar a rotina de trabalho"></div>
+    <div class="field"><label>Tom de voz</label>
+      <select id="eb-tom"><option>Amigável</option><option>Profissional</option><option>Motivacional</option><option>Direto</option></select>
+    </div>
+    ${limitNote}
+    <button class="btn btn-primary" onclick="generateEbook(this)">Gerar eBook</button>
+    <button class="btn btn-ghost" style="margin-left:8px;" id="eb-download-btn" disabled onclick="downloadEbookPDF()">Baixar eBook (PDF)</button>
+    <div id="eb-result" style="margin-top:20px;"></div>`;
+}
+let lastEbookText = null;
+let lastEbookTitle = null;
+async function generateEbook(btn){
+  const u = currentUser();
+  if(u.plan==='starter' && (u.ebooksThisMonth||0)>=5){
+    toast('Limite de 5 eBooks do plano Starter atingido. Faça upgrade para continuar.','error');
+    return;
+  }
+  const tema = document.getElementById('eb-tema').value.trim();
+  const publico = document.getElementById('eb-publico').value.trim();
+  const objetivo = document.getElementById('eb-objetivo').value.trim();
+  const tom = document.getElementById('eb-tom').value;
+  if(!tema){ toast('Informe o tema do eBook.','error'); return; }
+  document.getElementById('eb-download-btn').disabled = true;
+  const text = await runGeneration(btn, 'eb-result',
+    ()=> `Você é um especialista em criação de eBooks e infoprodutos. Crie a estrutura completa de um eBook em português do Brasil sobre "${tema}", para o público "${publico||'geral'}", com o objetivo de "${objetivo||'ensinar o leitor sobre o tema'}", em tom ${tom.toLowerCase()}. Entregue: título sugestivo, sumário com 6 a 8 capítulos (título de cada capítulo + 1 frase resumindo o conteúdo), um parágrafo de introdução, um parágrafo de conclusão e uma chamada para ação final. Seja direto e organizado.`,
+    ()=> localEbook(tema, publico, objetivo, tom)
+  );
+  lastEbookText = text;
+  lastEbookTitle = tema;
+  document.getElementById('eb-download-btn').disabled = false;
+  u.ebooksThisMonth = (u.ebooksThisMonth||0)+1;
+  await saveUsers();
+}
+function downloadEbookPDF(){
+  if(!lastEbookText){ toast('Gere o eBook primeiro.','error'); return; }
+  if(!window.jspdf){ toast('Não foi possível carregar o gerador de PDF. Verifique sua conexão com a internet.','error'); return; }
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({ unit:'pt', format:'a4' });
+  const margin = 56;
+  const pageWidth = doc.internal.pageSize.getWidth();
+  const pageHeight = doc.internal.pageSize.getHeight();
+  const maxWidth = pageWidth - margin*2;
+  let y = margin;
+
+  doc.setFont('helvetica','bold'); doc.setFontSize(20);
+  const titleLines = doc.splitTextToSize(cap(lastEbookTitle) || 'Seu eBook', maxWidth);
+  doc.text(titleLines, margin, y);
+  y += titleLines.length*26 + 24;
+
+  doc.setFont('helvetica','normal'); doc.setFontSize(11);
+  const paragraphs = lastEbookText.split(/\n{2,}/);
+  paragraphs.forEach(par=>{
+    const lines = doc.splitTextToSize(par, maxWidth);
+    lines.forEach(line=>{
+      if(y > pageHeight - margin){ doc.addPage(); y = margin; }
+      doc.text(line, margin, y);
+      y += 16;
+    });
+    y += 10;
+  });
+
+  const filename = (lastEbookTitle||'ebook').toLowerCase()
+    .normalize('NFD').replace(/[\u0300-\u036f]/g,'')
+    .replace(/[^a-z0-9]+/g,'-').replace(/(^-|-$)/g,'').slice(0,50) || 'ebook';
+  doc.save(`${filename}.pdf`);
+  toast('eBook baixado em PDF.','success');
+}
+
+
+/* ---- FERRAMENTA: CAPA (gerador de design local, sem IA de imagem) ---- */
+function toolCapaHtml(){
+  return `
+    <h3 style="margin-bottom:16px;">🎨 Criar capa com IA</h3>
+    <div class="field"><label>Título do eBook</label><input id="cv-titulo" placeholder="Ex: Rotina Leve para Freelancers"></div>
+    <div class="field"><label>Subtítulo</label><input id="cv-sub" placeholder="Ex: Organize sua semana em 15 minutos"></div>
+    <div class="field"><label>Estilo</label>
+      <select id="cv-estilo"><option value="moderno">Moderno</option><option value="minimalista">Minimalista</option><option value="vibrante">Vibrante</option></select>
+    </div>
+    <button class="btn btn-primary" onclick="generateCapa()">Gerar variações de capa</button>
+    <div id="cv-result" style="margin-top:20px;display:grid;grid-template-columns:repeat(3,1fr);gap:14px;"></div>`;
+}
+function generateCapa(){
+  const titulo = document.getElementById('cv-titulo').value.trim() || 'Seu Título Aqui';
+  const sub = document.getElementById('cv-sub').value.trim() || 'Subtítulo do eBook';
+  const estilo = document.getElementById('cv-estilo').value;
+  const palettes = {
+    moderno: [['#141220','#d8ac47'],['#1c1a2b','#8b7bf7'],['#0f2027','#6de29a']],
+    minimalista: [['#f4efe2','#1f1c2b'],['#ffffff','#655f52'],['#ece5d3','#1f1c2b']],
+    vibrante: [['#7c1d3a','#ffd166'],['#1a1a40','#ff6b6b'],['#2b1055','#7ee787']]
+  };
+  const result = document.getElementById('cv-result');
+  result.innerHTML = palettes[estilo].map(([bg,fg])=>`
+    <div style="aspect-ratio:3/4.2;border-radius:8px;background:${bg};color:${fg};padding:16px;display:flex;flex-direction:column;justify-content:space-between;border:1px solid var(--line);">
+      <div style="font-family:var(--mono);font-size:9px;letter-spacing:.08em;text-transform:uppercase;opacity:.75;">eBook</div>
+      <div><div style="font-family:var(--serif);font-weight:700;font-size:15px;line-height:1.2;">${titulo}</div><div style="font-size:10.5px;margin-top:6px;opacity:.85;">${sub}</div></div>
+      <div style="font-family:var(--mono);font-size:8px;opacity:.6;">BOOKFLOW AI</div>
+    </div>`).join('');
+  toast('3 variações de capa geradas.','success');
+}
+
+/* ---- FERRAMENTA: PÁGINA DE VENDAS ---- */
+function toolVendasHtml(){
+  return `
+    <h3 style="margin-bottom:16px;">🛒 Criar página de vendas</h3>
+    <div class="field"><label>Nome do produto</label><input id="pv-produto" placeholder="Ex: Guia da Rotina Leve"></div>
+    <div class="field"><label>Principais benefícios</label><textarea id="pv-beneficios" placeholder="Liste os 3 a 5 principais benefícios"></textarea></div>
+    <div class="field"><label>Preço</label><input id="pv-preco" placeholder="Ex: R$ 27,00"></div>
+    <button class="btn btn-primary" onclick="generateVendas(this)">Gerar página de vendas</button>
+    <div id="pv-result" style="margin-top:20px;"></div>`;
+}
+async function generateVendas(btn){
+  const produto = document.getElementById('pv-produto').value.trim();
+  const beneficios = document.getElementById('pv-beneficios').value.trim();
+  const preco = document.getElementById('pv-preco').value.trim();
+  if(!produto){ toast('Informe o nome do produto.','error'); return; }
+  await runGeneration(btn, 'pv-result',
+    ()=> `Você é um copywriter especialista em páginas de vendas de infoprodutos. Escreva, em português do Brasil, a estrutura de uma página de vendas para o produto "${produto}", preço ${preco||'a definir'}, com os benefícios: ${beneficios||'a definir'}. Entregue nesta ordem: Headline, Subheadline, lista de 4 benefícios, um parágrafo de prova social (genérico, sem inventar nomes reais), uma garantia, uma chamada para ação final, e 3 perguntas de FAQ com resposta curta.`,
+    ()=> localVendas(produto, beneficios, preco)
+  );
+}
+
+/* ---- FERRAMENTA: COPY ---- */
+function toolCopyHtml(){
+  return `
+    <h3 style="margin-bottom:16px;">✍️ Gerar copy de vendas</h3>
+    <div class="field"><label>Produto</label><input id="cp-produto" placeholder="Ex: Guia da Rotina Leve"></div>
+    <div class="field"><label>Canais</label>
+      <div style="display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--fg-dim);">
+        <label><input type="checkbox" id="cp-wpp" checked> WhatsApp</label>
+        <label><input type="checkbox" id="cp-ig" checked> Instagram</label>
+        <label><input type="checkbox" id="cp-tk" checked> TikTok</label>
+        <label><input type="checkbox" id="cp-ad"> Anúncio</label>
+        <label><input type="checkbox" id="cp-email"> E-mail</label>
+      </div>
+    </div>
+    <button class="btn btn-primary" style="margin-top:14px;" onclick="generateCopy(this)">Gerar textos</button>
+    <div id="cp-result" style="margin-top:20px;"></div>`;
+}
+async function generateCopy(btn){
+  const produto = document.getElementById('cp-produto').value.trim();
+  if(!produto){ toast('Informe o nome do produto.','error'); return; }
+  const canais = [];
+  if(document.getElementById('cp-wpp').checked) canais.push('WhatsApp');
+  if(document.getElementById('cp-ig').checked) canais.push('Instagram');
+  if(document.getElementById('cp-tk').checked) canais.push('TikTok');
+  if(document.getElementById('cp-ad').checked) canais.push('Anúncio pago');
+  if(document.getElementById('cp-email').checked) canais.push('E-mail de venda');
+  if(canais.length===0){ toast('Selecione ao menos um canal.','error'); return; }
+  await runGeneration(btn, 'cp-result',
+    ()=> `Você é um copywriter de infoprodutos. Escreva, em português do Brasil, um texto curto de divulgação do produto "${produto}" para cada um destes canais: ${canais.join(', ')}. Separe claramente por canal com o nome do canal em negrito antes de cada texto. Use linguagem persuasiva e adequada a cada canal.`,
+    ()=> localCopy(produto, canais)
+  );
+}
+
+/* ---- FERRAMENTA: DIVULGAÇÃO ---- */
+function toolDivulgacaoHtml(){
+  return `
+    <h3 style="margin-bottom:16px;">📣 Divulgação inteligente</h3>
+    <div class="field"><label>Nicho</label><input id="dv-nicho" placeholder="Ex: maternidade, finanças, produtividade"></div>
+    <div class="field"><label>Dias disponíveis por semana para postar</label><input id="dv-dias" type="number" min="1" max="7" value="3"></div>
+    <button class="btn btn-primary" onclick="generateDivulgacao(this)">Gerar plano de divulgação</button>
+    <div id="dv-result" style="margin-top:20px;"></div>`;
+}
+async function generateDivulgacao(btn){
+  const nicho = document.getElementById('dv-nicho').value.trim();
+  const dias = parseInt(document.getElementById('dv-dias').value) || 3;
+  if(!nicho){ toast('Informe o nicho do produto.','error'); return; }
+  await runGeneration(btn, 'dv-result',
+    ()=> `Você é um estrategista de marketing digital orgânico. Monte um plano de divulgação para um eBook do nicho "${nicho}", considerando ${dias} dias de postagem por semana. Inclua: 3 estratégias de tráfego orgânico, 4 ideias de vídeos curtos para TikTok, um calendário simples da semana (dia + tipo de conteúdo) e uma estratégia de lançamento em 3 etapas. Responda em português do Brasil, de forma organizada.`,
+    ()=> localDivulgacao(nicho, dias)
+  );
+}
+
+/* ---- FERRAMENTA: COMUNIDADES ---- */
+function toolComunidadesHtml(){
+  return `
+    <h3 style="margin-bottom:16px;">👥 Comunidades do nicho</h3>
+    <div class="field"><label>Nicho do seu produto</label><input id="cm-nicho" placeholder="Ex: finanças pessoais"></div>
+    <p class="helptext">A IA sugere tipos de comunidades e termos de busca. Sempre respeite as regras de cada plataforma antes de divulgar.</p>
+    <button class="btn btn-primary" onclick="generateComunidades(this)">Sugerir comunidades</button>
+    <div id="cm-result" style="margin-top:20px;"></div>`;
+}
+async function generateComunidades(btn){
+  const nicho = document.getElementById('cm-nicho').value.trim();
+  if(!nicho){ toast('Informe o nicho.','error'); return; }
+  await runGeneration(btn, 'cm-result',
+    ()=> `Sugira, em português do Brasil, tipos de comunidades, grupos e fóruns (sem inventar nomes ou links específicos, apenas categorias e termos de busca) onde alguém poderia divulgar um produto digital do nicho "${nicho}", incluindo grupos de Facebook, servidores do Discord, fóruns especializados e hashtags relevantes. Inclua também um lembrete breve sobre respeitar as regras de cada comunidade antes de divulgar.`,
+    ()=> localComunidades(nicho)
+  );
+}
+
+/* ---- FERRAMENTA: TIKTOK ---- */
+function toolTiktokHtml(){
+  const u = currentUser();
+  const advanced = hasAccess(u,'divulgacao'); // pro+ = análise avançada
+  return `
+    <h3 style="margin-bottom:16px;">📱 Análise de perfil TikTok ${advanced?'<span style="font-size:11px;color:var(--gold-soft);">(avançada)</span>':'<span style="font-size:11px;color:var(--fg-dim);">(básica)</span>'}</h3>
+    <div class="field"><label>Biografia atual</label><textarea id="tk-bio" placeholder="Cole sua bio do TikTok"></textarea></div>
+    <div class="grid2">
+      <div class="field"><label>Seguidores</label><input id="tk-seg" type="number" placeholder="Ex: 1200"></div>
+      <div class="field"><label>Posts por semana</label><input id="tk-posts" type="number" placeholder="Ex: 3"></div>
+    </div>
+    <div class="field"><label>Média de visualizações por vídeo</label><input id="tk-views" type="number" placeholder="Ex: 800"></div>
+    <button class="btn btn-primary" onclick="generateTiktok(this)">Analisar perfil</button>
+    <div id="tk-result" style="margin-top:20px;"></div>`;
+}
+async function generateTiktok(btn){
+  const u = currentUser();
+  const bio = document.getElementById('tk-bio').value.trim();
+  const seg = document.getElementById('tk-seg').value || 0;
+  const posts = document.getElementById('tk-posts').value || 0;
+  const views = document.getElementById('tk-views').value || 0;
+  const advanced = hasAccess(u,'divulgacao');
+  await runGeneration(btn, 'tk-result',
+    ()=> `Você é um consultor de crescimento no TikTok. Analise este perfil com base nos dados informados: bio "${bio||'não informada'}", ${seg} seguidores, ${posts} postagens por semana, média de ${views} visualizações por vídeo. Dê um diagnóstico ${advanced?'detalhado, incluindo oportunidades de monetização e comparação com benchmarks de contas em crescimento':'breve e direto, com no máximo 4 pontos principais'} e sugestões práticas de melhoria. Responda em português do Brasil.`,
+    ()=> localTiktok(bio, seg, posts, views, advanced)
+  );
+}
+
+/* ---- FERRAMENTA: CALCULADORA (100% local, sem IA) ---- */
+function toolCalculadoraHtml(){
+  return `
+    <h3 style="margin-bottom:16px;">📊 Calculadora de lucro</h3>
+    <div class="grid2">
+      <div class="field"><label>Preço do produto (R$)</label><input id="cl-preco" type="number" value="27"></div>
+      <div class="field"><label>Visitantes esperados/mês</label><input id="cl-visitantes" type="number" value="1000"></div>
+      <div class="field"><label>Taxa de conversão (%)</label><input id="cl-conversao" type="number" value="2"></div>
+      <div class="field"><label>Custos fixos/mês (R$)</label><input id="cl-custos" type="number" value="100"></div>
+    </div>
+    <button class="btn btn-primary" onclick="calcularLucro()">Calcular</button>
+    <div id="cl-result" style="margin-top:20px;"></div>`;
+}
+function calcularLucro(){
+  const preco = parseFloat(document.getElementById('cl-preco').value)||0;
+  const visitantes = parseFloat(document.getElementById('cl-visitantes').value)||0;
+  const conversao = parseFloat(document.getElementById('cl-conversao').value)||0;
+  const custos = parseFloat(document.getElementById('cl-custos').value)||0;
+  const vendas = Math.round(visitantes*(conversao/100));
+  const receita = vendas*preco;
+  const lucro = receita-custos;
+  const maxBar = Math.max(receita, lucro, custos, 1);
+  const bar = (label,val,color)=>`<div style="margin-bottom:10px;">
+    <div style="display:flex;justify-content:space-between;font-size:12.5px;margin-bottom:4px;"><span>${label}</span><strong>R$ ${val.toFixed(2)}</strong></div>
+    <div style="background:var(--bg3);border-radius:6px;height:10px;overflow:hidden;"><div style="width:${Math.max(3,(val/maxBar)*100)}%;height:100%;background:${color};"></div></div>
+  </div>`;
+  document.getElementById('cl-result').innerHTML = `
+    <div class="card" style="background:var(--bg3);">
+      <p style="font-size:13px;color:var(--fg-dim);margin-bottom:14px;">Vendas estimadas: <strong style="color:var(--fg);">${vendas}/mês</strong></p>
+      ${bar('Receita bruta', receita, 'var(--gold)')}
+      ${bar('Custos fixos', custos, 'var(--red)')}
+      ${bar('Lucro estimado', lucro, 'var(--green)')}
+    </div>`;
+}
+/* ---- CONFIGURAÇÕES ---- */
+function renderConfig(){
+  const u = currentUser();
+  const plan = u.plan ? PLANS[u.plan] : null;
+  return `
+  <div class="container" style="max-width:640px;padding-top:50px;">
+    <span class="eyebrow">Configurações</span>
+    <h1 style="font-size:26px;margin:14px 0 28px;">Sua conta</h1>
+
+    <div class="card" style="margin-bottom:20px;">
+      <h3 style="font-size:16px;margin-bottom:16px;">Perfil</h3>
+      <div style="display:flex;align-items:center;gap:14px;margin-bottom:18px;">
+        <span id="cfg-avatar" style="width:52px;height:52px;border-radius:50%;background:linear-gradient(150deg,var(--violet),var(--gold));display:flex;align-items:center;justify-content:center;font-weight:700;color:#191307;font-size:18px;">${u.name.charAt(0).toUpperCase()}</span>
+        <div>
+          <button class="btn btn-ghost btn-sm" onclick="document.getElementById('cfg-photo').click()">Alterar foto</button>
+          <input type="file" id="cfg-photo" accept="image/*" style="display:none;" onchange="handlePhotoUpload(event)">
+        </div>
+      </div>
+      <div class="field"><label>Nome</label><input id="cfg-name" value="${u.name}"></div>
+      <div class="field"><label>E-mail</label><input id="cfg-email" value="${u.email}"></div>
+      <button class="btn btn-primary btn-sm" onclick="saveProfile()">Salvar alterações</button>
+    </div>
+
+    <div class="card" style="margin-bottom:20px;">
+      <h3 style="font-size:16px;margin-bottom:16px;">Senha</h3>
+      <div class="field"><label>Nova senha</label><input type="password" id="cfg-newpass" placeholder="Mínimo 6 caracteres"></div>
+      <div class="field"><label>Confirmar nova senha</label><input type="password" id="cfg-newpass2" placeholder="Repita a nova senha"></div>
+      <button class="btn btn-ghost btn-sm" onclick="changePassword()">Alterar senha</button>
+    </div>
+
+    <div class="card" style="margin-bottom:20px;">
+      <h3 style="font-size:16px;margin-bottom:16px;">Aparência</h3>
+      <div style="display:flex;gap:10px;">
+        <button class="btn btn-sm ${theme==='dark'?'btn-primary':'btn-ghost'}" onclick="setTheme('dark')">Tema escuro</button>
+        <button class="btn btn-sm ${theme==='light'?'btn-primary':'btn-ghost'}" onclick="setTheme('light')">Tema claro</button>
+      </div>
+    </div>
+
+    <div class="card" style="margin-bottom:20px;">
+      <h3 style="font-size:16px;margin-bottom:16px;">Assinatura</h3>
+      ${plan ? `
+        <p style="font-size:13.5px;color:var(--fg-dim);margin-bottom:6px;">Plano atual: <strong style="color:var(--gold-soft);">${plan.name}</strong></p>
+        <p style="font-size:13.5px;color:var(--fg-dim);margin-bottom:16px;">Status: <strong style="color:${u.status==='active'?'var(--green)':'var(--red)'};">${u.status==='active'?'Ativa':'Cancelada'}</strong>${u.nextBilling?` • Próxima cobrança: ${u.nextBilling}`:''}</p>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;">
+          <button class="btn btn-ghost btn-sm" onclick="go('planos')">Mudar de plano</button>
+          ${u.status==='active' ? `<button class="btn btn-danger btn-sm" onclick="cancelSubscription()">Cancelar assinatura</button>` : `<button class="btn btn-primary btn-sm" onclick="go('planos')">Reativar assinatura</button>`}
+        </div>` : `<p style="font-size:13.5px;color:var(--fg-dim);margin-bottom:14px;">Você ainda não tem um plano ativo.</p><button class="btn btn-primary btn-sm" onclick="go('planos')">Ver planos</button>`}
+    </div>
+
+    <div class="card" style="border-color:rgba(226,113,109,0.3);">
+      <h3 style="font-size:16px;margin-bottom:10px;color:var(--red);">Zona de risco</h3>
+      <p style="font-size:13px;color:var(--fg-dim);margin-bottom:14px;">Excluir sua conta remove todos os seus dados desta plataforma permanentemente.</p>
+      <button class="btn btn-danger btn-sm" onclick="deleteAccount()">Excluir minha conta</button>
+    </div>
+  </div>`;
+}
+function handlePhotoUpload(e){
+  const file = e.target.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = ()=>{
+    document.getElementById('cfg-avatar').style.backgroundImage = `url(${reader.result})`;
+    document.getElementById('cfg-avatar').style.backgroundSize = 'cover';
+    document.getElementById('cfg-avatar').textContent = '';
+    toast('Foto atualizada (apenas nesta sessão).','success');
+  };
+  reader.readAsDataURL(file);
+}
+async function saveProfile(){
+  const u = currentUser();
+  const name = document.getElementById('cfg-name').value.trim();
+  const email = document.getElementById('cfg-email').value.trim();
+  if(!name){ toast('O nome não pode ficar vazio.','error'); return; }
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){ toast('Informe um e-mail válido.','error'); return; }
+  if(email !== u.email && findUser(email)){ toast('Esse e-mail já está em uso.','error'); return; }
+  u.name = name;
+  if(email !== u.email){ u.email = email; session.email = email; await saveSession(); }
+  await saveUsers();
+  toast('Perfil atualizado com sucesso.','success');
+  renderNav(); go('config');
+}
+async function changePassword(){
+  const p1 = document.getElementById('cfg-newpass').value;
+  const p2 = document.getElementById('cfg-newpass2').value;
+  if(p1.length<6){ toast('A senha precisa ter ao menos 6 caracteres.','error'); return; }
+  if(p1!==p2){ toast('As senhas não coincidem.','error'); return; }
+  const u = currentUser();
+  u.passwordHash = simpleHash(p1);
+  await saveUsers();
+  toast('Senha alterada com sucesso.','success');
+  go('config');
+}
+async function setTheme(t){
+  theme = t;
+  document.documentElement.setAttribute('data-theme', theme);
+  await saveTheme();
+  go('config');
+}
+async function cancelSubscription(){
+  const u = currentUser();
+  u.status = 'canceled';
+  await saveUsers();
+  toast('Assinatura cancelada. Seu acesso segue ativo até o fim do período pago.','success');
+  go('config');
+}
+async function deleteAccount(){
+  if(!confirm('Tem certeza que deseja excluir sua conta? Essa ação não pode ser desfeita.')) return;
+  const email = session.email;
+  usersDb = usersDb.filter(u=>u.email!==email);
+  await saveUsers();
+  session = null; await saveSession();
+  toast('Conta excluída.','success');
+  renderNav();
+  go('home');
+}
+
+/* ---- INICIALIZAÇÃO ---- */
+function afterRender(){ /* hook para pós-render, se necessário */ }
+async function init(){
+  readActivationFromUrl();
+  await loadState();
+  await ensureTestAccount();
+  renderNav();
+  if(pendingActivationPlan && currentUser()){
+    const p = pendingActivationPlan; pendingActivationPlan = null;
+    await activatePlan(p);
+    return;
+  }
+  if(pendingActivationPlan && !currentUser()){
+    toast('Pagamento identificado! Entre na sua conta para liberar o plano.');
+    go('auth', {mode:'login'});
+    return;
+  }
+  go('home');
+}
+init();
+</script>
+</body>
+</html>
